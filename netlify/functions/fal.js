@@ -5,11 +5,12 @@ export default async (req) => {
 
   try {
     const { isim, dogumTarihi, burc, gorseller } = await req.json();
-    const apiKey = process.env.GEMINI_API_KEY;
+    const rawKey = process.env.GEMINI_API_KEY || "";
+    const apiKey = rawKey.trim().replace(/^["']|["']$/g, "");
 
     if (!apiKey) {
       return new Response(
-        JSON.stringify({ error: "Netlify'da GEMINI_API_KEY tanımlı değil." }),
+        JSON.stringify({ error: "Netlify'da GEMINI_API_KEY tanımlı değil veya boş." }),
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -42,10 +43,10 @@ Genel Telve Yoğunluğu: %${ortTelve} (Aydınlık Alan: %${ortAydinlik})
 YÖNTEM VE ÜSLUP KURALLARI:
 1. Çok resmi veya mesafeli olma; sıcak, samimi ama ölçülü ve saygılı konuş. Klişe falcı sözlerine ("3 vakte kadar", "kara haber") girme.
 2. Bölgesel Tasseografi Haritası:
-   - Üst %30 (y: 0-300): Yakın gelecek (1-7 gün) ve güncel zihinsel odak.
-   - Orta %30-%70 (y: 300-700): Önümüzdeki 1-3 ay, kariyer/okul/ilişki süreci.
-   - Dip %30 (y: 700-1000): Geçmişten gelen alışkanlıklar, bilinçaltı veya uzun vadeli sonuçlar.
-   - Sağ (x > 500): Dışa dönük aksiyon. Sol (x < 500): İçe dönük değerlendirme.
+  - Üst %30 (y: 0-300): Yakın gelecek (1-7 gün) ve güncel zihinsel odak.
+  - Orta %30-%70 (y: 300-700): Önümüzdeki 1-3 ay, kariyer/okul/ilişki süreci.
+  - Dip %30 (y: 700-1000): Geçmişten gelen alışkanlıklar, bilinçaltı veya uzun vadeli sonuçlar.
+  - Sağ (x > 500): Dışa dönük aksiyon. Sol (x < 500): İçe dönük değerlendirme.
 3. Sadece gerçekten seçilebilir, güven skoru 55 ve üzerinde olan 3 ila 6 şekli tespit et; boşlukta şekil uydurma.
 4. Sadece geçerli JSON döndür. Şema:
 {
@@ -67,7 +68,7 @@ YÖNTEM VE ÜSLUP KURALLARI:
     parts.push({ text: prompt });
 
     // Gemini REST API isteği (503 yoğunluk hatasına karşı 3 deneme)
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
     let data = null;
 
     for (let deneme = 0; deneme < 3; deneme++) {
@@ -92,10 +93,13 @@ YÖNTEM VE ÜSLUP KURALLARI:
         continue;
       }
       const errText = await apiRes.text();
-      return new Response(JSON.stringify({ error: `Gemini API Hatası: ${errText}` }), {
-        status: apiRes.status,
-        headers: { "Content-Type": "application/json" }
-      });
+      return new Response(
+        JSON.stringify({ error: `Gemini API Hatası (Anahtar başı: ${apiKey.slice(0, 6)}...): ${errText}` }),
+        {
+          status: apiRes.status,
+          headers: { "Content-Type": "application/json" }
+        }
+      );
     }
 
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
