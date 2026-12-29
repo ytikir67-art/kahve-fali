@@ -68,7 +68,7 @@ YÖNTEM VE ÜSLUP KURALLARI:
     parts.push({ text: prompt });
 
     // Gemini REST API isteği (503 yoğunluk hatasına karşı 3 deneme)
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
     let data = null;
 
     for (let deneme = 0; deneme < 3; deneme++) {
@@ -94,7 +94,7 @@ YÖNTEM VE ÜSLUP KURALLARI:
       }
       const errText = await apiRes.text();
       return new Response(
-        JSON.stringify({ error: `Gemini API Hatası (Anahtar başı: ${apiKey.slice(0, 6)}...): ${errText}` }),
+        JSON.stringify({ error: `Gemini API Hatası: ${errText}` }),
         {
           status: apiRes.status,
           headers: { "Content-Type": "application/json" }
